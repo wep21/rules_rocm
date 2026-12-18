@@ -1,0 +1,6 @@
+load("@rules_rocm//rocm:defs.bzl", "hip_binary")
+
+hip_binary(
+    name = "probe",
+    srcs = ["@rules_rocm//examples:probe.hip"],
+)

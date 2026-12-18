@@ -1,0 +1,14 @@
+module(
+    name = "rules_rocm",
+    version = "0.1.0",
+    bazel_compatibility = [">=8.5.0"],
+)
+
+bazel_dep(name = "bazel_skylib", version = "1.8.2")
+bazel_dep(name = "platforms", version = "1.0.0")
+bazel_dep(name = "rules_cc", version = "0.2.17")
+
+rocm = use_extension("//rocm:extensions.bzl", "rocm")
+use_repo(rocm, "rocm")
+
+register_toolchains("@rocm//:toolchain")

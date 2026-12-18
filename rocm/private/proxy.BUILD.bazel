@@ -1,0 +1,17 @@
+"""Toolchain registration for the generated SDK aliases."""
+
+package(default_visibility = ["//visibility:public"])
+
+toolchain(
+    name = "toolchain",
+    exec_compatible_with = [
+        "@platforms//os:linux",
+        "@platforms//cpu:x86_64",
+    ],
+    target_compatible_with = [
+        "@platforms//os:linux",
+        "@platforms//cpu:x86_64",
+    ],
+    toolchain = ":sdk_toolchain",
+    toolchain_type = "@rules_rocm//rocm:toolchain_type",
+)

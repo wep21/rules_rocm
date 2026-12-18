@@ -1,0 +1,121 @@
+load("@rules_cc//cc:cc_library.bzl", "cc_library")
+load("//rocm:defs.bzl", "hip_library", "hip_objects")
+load(":hip_test.bzl", "compile_test", "header_order_test", "library_test", "rejected_option_test")
+
+cc_library(
+    name = "dep",
+    testonly = True,
+    hdrs = ["include/probe.h"],
+    defines = ["DEP_VALUE=7"],
+    tags = ["manual"],
+)
+
+# Equal basenames must still produce two independent objects.
+hip_objects(
+    name = "objects",
+    testonly = True,
+    srcs = [
+        "probe.hip",
+        "//examples:probe.hip",
+    ],
+    archs = [
+        "gfx942:xnack-",
+        "gfx90a",
+        "gfx942:xnack-",
+    ],
+    copts = ["-Wextra"],
+    defines = ["PUBLIC"],
+    includes = ["include"],
+    local_defines = ["PRIVATE"],
+    tags = ["manual"],
+    deps = [":dep"],
+)
+
+compile_test(
+    name = "objects_test",
+    expected_archs = [
+        "gfx942:xnack-",
+        "gfx90a",
+    ],
+    expected_flags = [
+        "-Wextra",
+        "-DPUBLIC",
+        "-DPRIVATE",
+        "-DDEP_VALUE=7",
+        "-Itests/analysis/include",
+    ],
+    expected_header = "tests/analysis/include/probe.h",
+    expected_sources = [
+        "examples/probe.hip",
+        "tests/analysis/probe.hip",
+    ],
+    target_under_test = ":objects",
+)
+
+hip_objects(
+    name = "global_archs",
+    testonly = True,
+    srcs = ["//examples:probe.hip"],
+    tags = ["manual"],
+)
+
+compile_test(
+    name = "global_archs_test",
+    expected_archs = ["gfx1100"],
+    expected_sources = ["examples/probe.hip"],
+    target_under_test = ":global_archs",
+)
+
+hip_library(
+    name = "library",
+    testonly = True,
+    srcs = ["probe.hip"],
+    hdrs = ["include/probe.h"],
+    defines = ["PUBLIC"],
+    includes = ["include"],
+    local_defines = ["PRIVATE"],
+    tags = ["manual"],
+)
+
+library_test(
+    name = "library_test",
+    target_under_test = ":library",
+)
+
+# The shared include directory may enter the command line through any of these.
+hip_objects(
+    name = "mixed_headers",
+    testonly = True,
+    srcs = ["//examples:probe.hip"],
+    tags = ["manual"],
+    deps = [
+        "@rocm//hip_headers",
+        "@rocm//rocprim",
+        "@rocm//rocthrust",
+    ],
+)
+
+header_order_test(
+    name = "header_order_test",
+    target_under_test = ":mixed_headers",
+)
+
+rejected_option_test(
+    name = "reject_rdc_test",
+    option = "-fgpu-rdc",
+)
+
+rejected_option_test(
+    name = "reject_lto_test",
+    option = "-foffload-lto",
+)
+
+rejected_option_test(
+    name = "reject_arch_test",
+    option = "--offload-arch=gfx942",
+)
+
+rejected_option_test(
+    name = "reject_sdk_test",
+    option = "--rocm-path=/other",
+)

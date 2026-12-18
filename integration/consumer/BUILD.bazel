@@ -1,0 +1,66 @@
+load("@rules_cc//cc:cc_binary.bzl", "cc_binary")
+load("@rules_cc//cc:cc_library.bzl", "cc_library")
+load("@rules_cc//cc:cc_test.bzl", "cc_test")
+load("@rules_rocm//rocm:defs.bzl", "hip_binary", "hip_library", "hip_objects", "hip_test")
+
+genrule(
+    name = "config",
+    outs = ["generated/value.h"],
+    cmd = "echo '#define OFFSET 5' > $@",
+)
+
+cc_library(
+    name = "settings",
+    hdrs = [":config"],
+    defines = ["FACTOR=7"],
+    includes = ["generated"],
+)
+
+cc_test(
+    name = "cpu_test",
+    size = "small",
+    srcs = ["cpu.cc"],
+    deps = [":settings"],
+)
+
+hip_library(
+    name = "compute",
+    srcs = ["compute.hip"],
+    hdrs = ["compute.h"],
+    copts = ["-DBIAS=1"],
+    defines = ["ANSWER=42"],
+    local_defines = ["PRIVATE_VALUE=6"],
+    deps = [":settings"],
+)
+
+cc_test(
+    name = "cpp_test",
+    size = "small",
+    srcs = ["main.cc"],
+    deps = [":compute"],
+)
+
+hip_objects(
+    name = "objects",
+    srcs = ["probe.hip"],
+    archs = ["gfx942"],
+)
+
+cc_binary(
+    name = "from_objects",
+    srcs = [":objects"],
+    deps = ["@rules_rocm//rocm:hip_runtime"],
+)
+
+hip_binary(
+    name = "app",
+    srcs = ["probe.hip"],
+    deps = ["@amd//hip_headers"],
+)
+
+hip_test(
+    name = "hip_test",
+    size = "small",
+    srcs = ["probe.hip"],
+    deps = ["@amd//:hip_headers"],
+)

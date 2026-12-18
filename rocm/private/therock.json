@@ -1,0 +1,113 @@
+{
+  "10.2.0": {
+    "base_url": "https://stable.repo.amd.com/rocm/core/packages/ubuntu2404/",
+    "prefix": "opt/rocm/core-10.2",
+    "packages": {
+      "amdrocm-amdsmi10.2": {
+        "filename": "pool/main/amdrocm-amdsmi10.2_10.2.0-2_amd64.deb",
+        "sha256": "a607b7b9f21c3a50f0689ffff5fb4633a47e93a158f2e00f4e1f24db00a43221",
+        "size": 4125816
+      },
+      "amdrocm-base10.2": {
+        "filename": "pool/main/amdrocm-base10.2_10.2.0-2_amd64.deb",
+        "sha256": "33a4de9d3c59e74131b46bd31f0ce6694fbe62dff5ed2f6dd3fd4bd7f98c41e6",
+        "size": 984744
+      },
+      "amdrocm-blas-dev10.2": {
+        "filename": "pool/main/amdrocm-blas-dev10.2_10.2.0-2_amd64.deb",
+        "sha256": "9f098213c1d7afba4560e7856920c11b99648b47317c2a772a1c4342b4ad853b",
+        "size": 400412
+      },
+      "amdrocm-blas-host10.2": {
+        "filename": "pool/main/amdrocm-blas-host10.2_10.2.0-2_amd64.deb",
+        "sha256": "6cb10dc88d92c281b15f2e8e69955f6d650a8d65a77213c372d9eb59721517a8",
+        "size": 18586852
+      },
+      "amdrocm-ccl-dev10.2": {
+        "filename": "pool/main/amdrocm-ccl-dev10.2_10.2.0-2_amd64.deb",
+        "sha256": "947c84440819c4cfeed22c7b4461921dae15524f63a2ed82903b8bd2a5925cf5",
+        "size": 1358116
+      },
+      "amdrocm-dnn-dev10.2": {
+        "filename": "pool/main/amdrocm-dnn-dev10.2_10.2.0-2_amd64.deb",
+        "sha256": "f0feaca5ab5a4b40c9ecffb146c040f265012e3f67c0a14057b6205b392b7862",
+        "size": 3202928
+      },
+      "amdrocm-dnn-host10.2": {
+        "filename": "pool/main/amdrocm-dnn-host10.2_10.2.0-2_amd64.deb",
+        "sha256": "a39a63daf0d755009cf515136b23899c1de4b47e947ef5b9b4fe025c8f2fd655",
+        "size": 18700840
+      },
+      "amdrocm-fft-dev10.2": {
+        "filename": "pool/main/amdrocm-fft-dev10.2_10.2.0-2_amd64.deb",
+        "sha256": "221e6a1ff5ff20df9bc29fc55f9469cd143072e546b59194b6e77caf786d6ed2",
+        "size": 24912
+      },
+      "amdrocm-fft-host10.2": {
+        "filename": "pool/main/amdrocm-fft-host10.2_10.2.0-2_amd64.deb",
+        "sha256": "6daace0975487b591238f681ffc63d8336605ee66890c9a3ec631e171d9b9934",
+        "size": 2838388
+      },
+      "amdrocm-hipblas-common-dev10.2": {
+        "filename": "pool/main/amdrocm-hipblas-common-dev10.2_10.2.0-2_amd64.deb",
+        "sha256": "89886f03461bf13619adb782287aafe0c05f9ba57296ee96005cb1d8dbfaf0bd",
+        "size": 6216
+      },
+      "amdrocm-llvm10.2": {
+        "filename": "pool/main/amdrocm-llvm10.2_10.2.0-2_amd64.deb",
+        "sha256": "f7aef5f955d375680fb7ebdbb40f245230fbd7ef303593968dec67c7366916e2",
+        "size": 148277032
+      },
+      "amdrocm-math-common10.2": {
+        "filename": "pool/main/amdrocm-math-common10.2_10.2.0-2_amd64.deb",
+        "sha256": "9f770631a49268572e2ab9f2a7c5d3e3665ce448e58c1b614e892b8adb3f54dd",
+        "size": 15019824
+      },
+      "amdrocm-profiler-base10.2": {
+        "filename": "pool/main/amdrocm-profiler-base10.2_10.2.0-2_amd64.deb",
+        "sha256": "d5592ee48ee4943d890c82d4b8289e8fc04d9d08c7873ccc64a7ef09b46eadae",
+        "size": 29473896
+      },
+      "amdrocm-rand-dev10.2": {
+        "filename": "pool/main/amdrocm-rand-dev10.2_10.2.0-2_amd64.deb",
+        "sha256": "63db201fffd59a394ad37982eb25522f7623692a281f729fa674c33cae552159",
+        "size": 554720
+      },
+      "amdrocm-runtime-dev10.2": {
+        "filename": "pool/main/amdrocm-runtime-dev10.2_10.2.0-2_amd64.deb",
+        "sha256": "05fc2554d13ea6ee8b59276e277bad0a25a58524072c9450b7f0d4a4ad98e357",
+        "size": 529732
+      },
+      "amdrocm-runtime10.2": {
+        "filename": "pool/main/amdrocm-runtime10.2_10.2.0-2_amd64.deb",
+        "sha256": "987610001de42cef3c5325f9a71e26e90d56cac595765e77c1d1a5e97b650593",
+        "size": 46585740
+      },
+      "amdrocm-solver-dev10.2": {
+        "filename": "pool/main/amdrocm-solver-dev10.2_10.2.0-2_amd64.deb",
+        "sha256": "f907ec5eccd1b5bda1f2f3af3664e6980a5ffb1278b449e64c901a5431b7ef24",
+        "size": 78280
+      },
+      "amdrocm-solver-host10.2": {
+        "filename": "pool/main/amdrocm-solver-host10.2_10.2.0-2_amd64.deb",
+        "sha256": "709a93e58effb3127f619714812bef230ce8c4cad5a9c76aca315497ae1fcb81",
+        "size": 3588300
+      },
+      "amdrocm-sparse-dev10.2": {
+        "filename": "pool/main/amdrocm-sparse-dev10.2_10.2.0-2_amd64.deb",
+        "sha256": "e7dd9a719e1390f6651104bcea9a2328ffa82f69f74414e65bbb138bb0cff57f",
+        "size": 172744
+      },
+      "amdrocm-sparse-host10.2": {
+        "filename": "pool/main/amdrocm-sparse-host10.2_10.2.0-2_amd64.deb",
+        "sha256": "3b1ee259c3582121f2651f97de2cbc813dc47f6755387a5a038155e79c9101e7",
+        "size": 9965984
+      },
+      "amdrocm-sysdeps10.2": {
+        "filename": "pool/main/amdrocm-sysdeps10.2_10.2.0-2_amd64.deb",
+        "sha256": "e81ee425b56d3c37b267480530d82a512aaa2fbf1f5b32df01ac1ef9b86a1fac",
+        "size": 13999348
+      }
+    }
+  }
+}

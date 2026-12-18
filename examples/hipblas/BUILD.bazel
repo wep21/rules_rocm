@@ -1,0 +1,25 @@
+load("@rules_cc//cc:cc_binary.bzl", "cc_binary")
+load("@rules_cc//cc:cc_test.bzl", "cc_test")
+
+_DEPS = [
+    "//examples:check",
+    "@rocm//hip",
+    "@rocm//hipblas",
+]
+
+cc_binary(
+    name = "sgemm",
+    srcs = ["sgemm.cc"],
+    deps = _DEPS,
+)
+
+cc_test(
+    name = "sgemm_test",
+    srcs = ["sgemm.cc"],
+    tags = [
+        "manual",
+        "no-remote",
+        "requires-gpu",
+    ],
+    deps = _DEPS,
+)

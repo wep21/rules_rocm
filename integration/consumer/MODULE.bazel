@@ -1,0 +1,13 @@
+module(name = "hip_consumer")
+
+bazel_dep(name = "rules_rocm", version = "0.1.0")
+local_path_override(
+    module_name = "rules_rocm",
+    path = "../rules_rocm",
+)
+
+bazel_dep(name = "rules_cc", version = "0.2.17")
+
+rocm = use_extension("@rules_rocm//rocm:extensions.bzl", "rocm")
+rocm.toolkit(version = "10.2.0")
+use_repo(rocm, amd = "rocm")

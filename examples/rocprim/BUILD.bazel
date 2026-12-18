@@ -1,0 +1,23 @@
+load("//rocm:defs.bzl", "hip_binary", "hip_test")
+
+_DEPS = [
+    "//examples:check",
+    "@rocm//rocprim",
+]
+
+hip_binary(
+    name = "reduce",
+    srcs = ["reduce.hip"],
+    deps = _DEPS,
+)
+
+hip_test(
+    name = "reduce_test",
+    srcs = ["reduce.hip"],
+    tags = [
+        "manual",
+        "no-remote",
+        "requires-gpu",
+    ],
+    deps = _DEPS,
+)

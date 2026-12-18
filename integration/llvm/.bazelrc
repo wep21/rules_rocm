@@ -1,0 +1,2 @@
+build --@rules_rocm//rocm:compiler=sdk
+build --@rules_rocm//rocm:archs=gfx942

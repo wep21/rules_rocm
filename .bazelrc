@@ -1,0 +1,8 @@
+build:hermetic --//rocm:mode=hermetic
+build:system --//rocm:mode=system
+build:mi300x --//rocm:archs=gfx942
+build:fat --//rocm:archs=gfx90a,gfx942
+build:system --platform_suffix=-rocm_system
+build:hermetic --platform_suffix=-rocm_hermetic
+build:shared --//rocm:link_mode=shared
+build:stub --//rocm:link_mode=stub

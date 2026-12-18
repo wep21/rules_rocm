@@ -1,0 +1,25 @@
+load("@rules_cc//cc:cc_binary.bzl", "cc_binary")
+load("@rules_cc//cc:cc_test.bzl", "cc_test")
+
+_DEPS = [
+    "//examples:check",
+    "@rocm//hip",
+    "@rocm//hipfft",
+]
+
+cc_binary(
+    name = "fft",
+    srcs = ["fft.cc"],
+    deps = _DEPS,
+)
+
+cc_test(
+    name = "fft_test",
+    srcs = ["fft.cc"],
+    tags = [
+        "manual",
+        "no-remote",
+        "requires-gpu",
+    ],
+    deps = _DEPS,
+)

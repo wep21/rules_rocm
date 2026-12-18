@@ -1,0 +1,53 @@
+load("@rules_cc//cc:cc_binary.bzl", "cc_binary")
+load("@rules_cc//cc:cc_library.bzl", "cc_library")
+load("@rules_cc//cc:cc_test.bzl", "cc_test")
+load("//rocm:defs.bzl", "hip_binary", "hip_library", "hip_test")
+
+cc_library(
+    name = "check",
+    hdrs = ["check.h"],
+    visibility = ["//examples:__subpackages__"],
+)
+
+cc_library(
+    name = "params",
+    hdrs = ["params.h"],
+    defines = ["BLOCK_SIZE=256"],
+)
+
+hip_library(
+    name = "add",
+    srcs = ["add.hip"],
+    hdrs = ["add.h"],
+    deps = [":params"],
+)
+
+cc_binary(
+    name = "vector_add",
+    srcs = ["main.cc"],
+    deps = [":add"],
+)
+
+cc_test(
+    name = "gpu_test",
+    srcs = ["main.cc"],
+    tags = [
+        "manual",
+        "no-remote",
+        "requires-gpu",
+    ],
+    deps = [":add"],
+)
+
+hip_binary(
+    name = "probe",
+    srcs = ["probe.hip"],
+)
+
+hip_test(
+    name = "runtime_test",
+    size = "small",
+    srcs = ["probe.hip"],
+)
+
+exports_files(["probe.hip"])

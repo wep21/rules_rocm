@@ -1,0 +1,71 @@
+load("@rules_cc//cc:cc_binary.bzl", "cc_binary")
+load("@rules_cc//cc:cc_test.bzl", "cc_test")
+load("//rocm:defs.bzl", "hip_binary", "hip_objects")
+
+hip_binary(
+    name = "smoke",
+    srcs = ["smoke.hip"],
+    deps = ["@rocm//hipblas"],
+)
+
+_VERSION_DEPS = [
+    "@rocm//hipblas",
+    "@rocm//hipfft",
+    "@rocm//miopen",
+    "@rocm//rocblas",
+]
+
+cc_binary(
+    name = "versions",
+    srcs = ["probe.cc"],
+    deps = _VERSION_DEPS,
+)
+
+cc_test(
+    name = "versions_test",
+    size = "small",
+    srcs = ["probe.cc"],
+    deps = _VERSION_DEPS,
+)
+
+_ALL = ["@rocm//" + n for n in [
+    "amd_smi_headers",
+    "hip",
+    "hiprtc",
+    "rocm_core_headers",
+    "roctx64",
+    "hipblas",
+    "hipblaslt",
+    "hipcub",
+    "hipfft",
+    "hiprand_headers",
+    "hipsolver",
+    "hipsparse",
+    "miopen",
+    "rocblas",
+    "rocprim",
+    "rocsolver",
+    "rocthrust",
+]]
+
+hip_objects(
+    name = "headers",
+    srcs = ["headers.hip"],
+    copts = ["-std=c++20"],
+    defines = [
+        "THRUST_DEVICE_SYSTEM=THRUST_DEVICE_SYSTEM_HIP",
+        "HIPBLAS_V2",
+        "HIPBLASLT_OUTER_VEC",
+        "HIP_ENABLE_WARP_SYNC_BUILTINS",
+        "__HIP_NO_HALF_CONVERSIONS__=1",
+        "__HIP_NO_HALF_OPERATORS__=1",
+        "ROCM_VERSION=100200",
+    ],
+    deps = _ALL,
+)
+
+cc_binary(
+    name = "all_libraries",
+    srcs = ["probe.cc"],
+    deps = _ALL,
+)

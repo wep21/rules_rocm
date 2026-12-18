@@ -1,0 +1,66 @@
+load("@bazel_skylib//rules:common_settings.bzl", "string_flag", "string_list_flag")
+load(":toolchain.bzl", "resolved_hip_runtime")
+
+package(default_visibility = ["//visibility:public"])
+
+toolchain_type(name = "toolchain_type")
+
+string_flag(
+    name = "mode",
+    build_setting_default = "hermetic",
+    values = [
+        "hermetic",
+        "system",
+    ],
+)
+
+config_setting(
+    name = "system",
+    flag_values = {":mode": "system"},
+)
+
+string_list_flag(
+    name = "archs",
+    build_setting_default = ["gfx942"],
+)
+
+exports_files([
+    "private/proxy.BUILD.bazel",
+    "private/therock.json",
+])
+
+resolved_hip_runtime(name = "hip_runtime")
+
+string_flag(
+    name = "compiler",
+    build_setting_default = "sdk",
+    values = [
+        "sdk",
+        "cc",
+    ],
+)
+
+string_flag(
+    name = "link_mode",
+    build_setting_default = "shared",
+    values = [
+        "shared",
+        "stub",
+    ],
+)
+
+config_setting(
+    name = "stub",
+    flag_values = {":link_mode": "stub"},
+)
+
+exports_files([
+    "private/dispatch.S",
+    "private/generate.py",
+    "private/hipblaslt_ext.cc",
+    "private/loader.c",
+    "private/status_fallbacks.c",
+    "private/sdk_tree.bzl",
+    "private/components.bzl",
+    "private/stubs.bzl",
+])

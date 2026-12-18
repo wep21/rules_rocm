@@ -1,0 +1,11 @@
+module(name = "with_llvm")
+
+bazel_dep(name = "rules_rocm", version = "0.1.0")
+local_path_override(
+    module_name = "rules_rocm",
+    path = "../..",
+)
+
+bazel_dep(name = "llvm", version = "0.8.25")
+
+register_toolchains("@llvm//toolchain:all")
