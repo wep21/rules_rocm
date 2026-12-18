@@ -1,0 +1,118 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  lint:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - &checkout
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          persist-credentials: false
+      - name: Check Bazel files
+        run: |
+          curl -fsSL --retry 3 https://github.com/bazel-contrib/buildtools/releases/download/v8.5.1/buildifier-linux-amd64 -o "$RUNNER_TEMP/buildifier"
+          echo "887377fc64d23a850f4d18a077b5db05b19913f4b99b270d193f3c7334b5a9a7  $RUNNER_TEMP/buildifier" | sha256sum -c -
+          chmod +x "$RUNNER_TEMP/buildifier"
+          "$RUNNER_TEMP/buildifier" -mode=check -lint=warn -r .
+      - name: Check shell scripts
+        run: shellcheck tests/*.sh tools/*.sh
+      - name: Test forwarding without an SDK
+        run: |
+          CC=gcc bash tests/stub.sh
+          CC=clang bash tests/stub.sh
+
+  test:
+    name: Bazel ${{ matrix.bazel }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        bazel: ["8.5.0", pinned]
+    steps:
+      - *checkout
+      - name: Select the minimum supported Bazel
+        if: matrix.bazel != 'pinned'
+        run: echo "USE_BAZEL_VERSION=${{ matrix.bazel }}" >> "$GITHUB_ENV"
+      - &setup-bazel
+        uses: bazel-contrib/setup-bazel@c5acdfb288317d0b5c0bbd7a396a3dc868bb0f86 # 0.19.0
+        with:
+          bazelisk-cache: true
+          repository-cache: true
+          disk-cache: ${{ github.job }}-${{ env.USE_BAZEL_VERSION || 'pinned' }}
+          cache-save: ${{ github.event_name == 'push' }}
+          bazelrc: |
+            build --jobs=4
+            test --test_output=errors --nocache_test_results
+      - name: Test rules and host APIs
+        env:
+          # Older Bazel releases resolve different implicit dependencies.
+          LOCK_MODE: ${{ matrix.bazel == 'pinned' && 'error' || 'update' }}
+        run: |
+          bazel test --config=hermetic --lockfile_mode="$LOCK_MODE" //...
+          bazel test --config=hermetic --config=stub --lockfile_mode="$LOCK_MODE" //tests/hipblaslt:extension_test
+      - name: Check invalid SDK and compiler settings
+        run: bash tests/negative.sh
+      - name: Test a standalone Bzlmod consumer
+        run: bash tests/e2e.sh hermetic
+
+  integration:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - *checkout
+      - *setup-bazel
+      - name: Assemble a temporary system SDK from the pinned package groups
+        run: |
+          bazel build --config=hermetic --lockfile_mode=error //examples/libraries:all_libraries
+          prefix=$(mktemp -d)
+          for sdk in "$(bazel info output_base)"/external/*rocm_hermetic*/sdk; do
+            cp -a "$sdk/." "$prefix/"
+          done
+          test -x "$prefix/llvm/bin/clang++"
+          echo "ROCM_PATH=$prefix" >> "$GITHUB_ENV"
+      - name: Check SDK selection and GPU code objects
+        run: bash tools/validate.sh both
+      - name: Check shared libraries and stub forwarding
+        run: bash tests/matrix.sh both
+      - name: Run the host tests against the system SDK
+        run: |
+          for link in shared stub; do
+            bazel test --config=system --config="$link" --repo_env=ROCM_PATH="$ROCM_PATH" --test_env=ROCM_PATH="$ROCM_PATH" //...
+          done
+      - name: Test the consumer with an installed SDK
+        run: bash tests/e2e.sh system
+      - name: Build the GPU tests without running them
+        run: bash tests/gpu.sh both --build-only
+      - name: Run the LLVM toolchain example
+        working-directory: integration/llvm
+        run: bazel run --lockfile_mode=error --repo_env=ROCM_PATH="$ROCM_PATH" --@rules_rocm//rocm:mode=system //:probe
+      - name: Check for lockfile changes
+        run: git diff --exit-code -- MODULE.bazel.lock integration/llvm/MODULE.bazel.lock
+
+  conclusion:
+    needs: [lint, test, integration]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - name: Require all jobs to succeed
+        run: |
+          test "${{ needs.lint.result }}" = success
+          test "${{ needs.test.result }}" = success
+          test "${{ needs.integration.result }}" = success

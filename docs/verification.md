@@ -4,6 +4,13 @@ Run the checks from the repository root on Linux x86_64 with Bazel, a C++ toolch
 
 Select `hermetic`, `system` or `both` in scripts that accept an SDK argument. Set `ROCM_PATH` to the installed SDK root for system builds and for loading real libraries through stubs.
 
+## Continuous integration
+
+[GitHub Actions](https://github.com/wep21/rules_rocm/actions/workflows/ci.yaml) runs on pushes and pull requests targeting `main` and supports manual runs.
+It checks the minimum supported Bazel version and the version in `.bazelversion` on Ubuntu 24.04.
+The integration job assembles a temporary system SDK from the pinned packages and builds the GPU tests without launching kernels.
+The `conclusion` job combines the required checks into one status.
+
 ## Checks without a GPU
 
 | Command | What it checks |
