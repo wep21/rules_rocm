@@ -34,10 +34,10 @@ def _llvm(core):
     native.alias(name = "bitcode", actual = ":device_libs")
     native.filegroup(name = "clang", srcs = [llvm + "/bin/clang++"])
 
-    # Clang's non-RDC driver only needs bitcode and the bundler from the SDK
-    # when the active C++ toolchain already supplies Clang and lld.
+    # The bundler looks for llvm-objcopy next to itself, even for a HIP fatbin.
     offload = [":device_libs", core + "hip_version"] + _files([
         llvm + "/bin/clang-offload-bundler",
+        llvm + "/bin/llvm-objcopy",
         llvm + "/lib/libLLVM.so.*",
         llvm + "/lib/libclang-cpp.so.*",
         "sdk/lib/rocm_sysdeps/lib/librocm_sysdeps_z.so.1",
@@ -51,7 +51,6 @@ def _llvm(core):
         "clang-offload-packager",
         "ld.lld",
         "llvm-offload-binary",
-        "llvm-objcopy",
     ]] + [llvm + "/lib/clang/*/include/**"])
     native.filegroup(name = "compiler_files", srcs = [":offload_files"] + tools + _files([llvm + "/bin/lld"]))
     sdk_tree(name = "hip_sdk", srcs = [":offload_files", core + "sdk_headers"] + tools)

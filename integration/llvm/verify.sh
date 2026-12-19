@@ -17,6 +17,7 @@ first_bin=$(awk '$1 ~ /^-B/ {print substr($1, 3); exit}' "$action")
 grep -Fq "(exec $first_bin/clang++ " "$action"
 grep -Fq "$first_bin/lld" "$action"
 grep -Fq '/sdk/lib/llvm/bin/clang-offload-bundler' "$action"
+grep -Fq '/sdk/lib/llvm/bin/llvm-objcopy' "$action"
 if grep -Eq '/sdk/(lib/)?llvm/bin/(clang(\+\+)?|clang-linker-wrapper|lld|ld\.lld|llvm-offload-binary)([, ]|$)' "$action"; then
     echo 'Unexpected SDK compiler or linker in the HIP compile action' >&2
     exit 1
