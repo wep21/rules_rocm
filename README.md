@@ -10,7 +10,7 @@ explicit AMD GPU targets.
 Use Bazel 9.3.2, a C++ toolchain, Python 3, Bash and binutils.
 
 ```bash
-git clone --branch v0.1.0 https://github.com/wep21/rules_rocm.git
+git clone https://github.com/wep21/rules_rocm.git
 cd rules_rocm
 bazel build --config=hermetic --config=mi300x //examples:vector_add
 bazel test --config=hermetic //examples:runtime_test
@@ -87,8 +87,10 @@ build:fat --@rules_rocm//rocm:archs=gfx90a,gfx942
 
 - **Hermetic** is the default. Bazel downloads SHA-256-pinned AMD Core
   packages for Ubuntu 24.04 amd64 using the [TheRock manifest](rocm/private/therock.json).
-  HIP uses five core packages. Other [component groups](rocm/private/catalog.bzl)
-  are fetched on demand. The host C++ toolchain remains selectable.
+  C++ targets can use `@rocm//hip` and `@rocm//hiprtc` without downloading
+  AMD LLVM. HIP compilation pulls in the LLVM package for device bitcode
+  and offload tools. Shared BLAS libraries also use its OpenMP runtime.
+  Other [component groups](rocm/private/catalog.bzl) are fetched on demand.
 - **System** uses `rocm.toolkit(toolkit_path = "...")`, then
   `--repo_env=ROCM_PATH=/absolute/sdk`, then `/opt/rocm`. The installation
   must supply the HIP development headers, AMD Clang and offload tools,
@@ -109,6 +111,22 @@ build:fat --@rules_rocm//rocm:archs=gfx90a,gfx942
 A root `rocm.toolkit` can also select a single SDK archive using `urls`,
 `sha256` and an optional `strip_prefix`. The extracted prefix must have
 `llvm/bin`, `include/hip`, `amdgcn/bitcode` and `lib`.
+
+## Compile HIP with hermetic-llvm
+
+The default `compiler=sdk` uses AMD Clang and works with a GCC host toolchain.
+For a project that registers [hermetic-llvm](integration/llvm), add this line
+to the consumer's `.bazelrc` to use its Clang for HIP as well.
+
+```text
+build:hermetic --@rules_rocm//rocm:compiler=cc
+```
+
+With a compatible Clang toolchain that supplies `lld` alongside its compiler,
+the hermetic build links GPU code directly with that linker. It uses the AMD
+SDK's HIP headers, runtime, bitcode and `clang-offload-bundler`. If the C++
+toolchain does not expose a sibling `lld`, the driver uses the SDK offload
+tools, which can invoke AMD Clang during device linking.
 
 ## Examples
 

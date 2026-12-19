@@ -28,31 +28,38 @@ def _headers(name, dirs, deps = []):
         deps = deps,
     )
 
-def _core():
+def _llvm(core):
     llvm = "sdk/lib/llvm" if _files(["sdk/lib/llvm/bin/clang++*"]) else "sdk/llvm"
     native.filegroup(name = "device_libs", srcs = native.glob(["sdk/amdgcn/bitcode/*.bc"]))
     native.alias(name = "bitcode", actual = ":device_libs")
     native.filegroup(name = "clang", srcs = [llvm + "/bin/clang++"])
-    tools = _files([llvm + "/bin/" + n for n in [
-        "clang",
-        "clang++",
-        "clang-linker-wrapper",
-        "clang-offload-bundler",
-        "clang-offload-packager",
-        "ld.lld",
-        "llvm-offload-binary",
-        "llvm-objcopy",
-    ]] + [
-        llvm + "/lib/clang/*/include/**",
+
+    # Clang's non-RDC driver only needs bitcode and the bundler from the SDK
+    # when the active C++ toolchain already supplies Clang and lld.
+    offload = [":device_libs", core + "hip_version"] + _files([
+        llvm + "/bin/clang-offload-bundler",
         llvm + "/lib/libLLVM.so.*",
         llvm + "/lib/libclang-cpp.so.*",
         "sdk/lib/rocm_sysdeps/lib/librocm_sysdeps_z.so.1",
         "sdk/lib/rocm_sysdeps/lib/librocm_sysdeps_zstd.so.1",
-        "sdk/share/hip/version*",
-        "sdk/.info/version*",
     ])
-    native.filegroup(name = "compiler_files", srcs = [":device_libs"] + tools + _files([llvm + "/bin/lld"]))
-    sdk_tree(name = "hip_sdk", srcs = [":device_libs"] + tools + _files(["sdk/include/hip/**", "sdk/include/hsa/**"]))
+    native.filegroup(name = "offload_files", srcs = offload)
+    tools = _files([llvm + "/bin/" + n for n in [
+        "clang",
+        "clang++",
+        "clang-linker-wrapper",
+        "clang-offload-packager",
+        "ld.lld",
+        "llvm-offload-binary",
+        "llvm-objcopy",
+    ]] + [llvm + "/lib/clang/*/include/**"])
+    native.filegroup(name = "compiler_files", srcs = [":offload_files"] + tools + _files([llvm + "/bin/lld"]))
+    sdk_tree(name = "hip_sdk", srcs = [":offload_files", core + "sdk_headers"] + tools)
+    cc_library(name = "omp", srcs = _files([llvm + "/lib/libomp.so"]))
+
+def _core(compiler):
+    native.filegroup(name = "hip_version", srcs = _files(["sdk/share/hip/version*", "sdk/.info/version*"]))
+    native.filegroup(name = "sdk_headers", srcs = _files(["sdk/include/hip/**", "sdk/include/hsa/**"]))
     _headers("hip_headers", ["hip", "hsa"])
     _headers("rocm_core_headers", ["rocm-core"])
 
@@ -64,11 +71,19 @@ def _core():
     native.alias(name = "hip", actual = ":amdhip64")
     native.alias(name = "hip_runtime", actual = ":amdhip64")
     library("hiprtc", ":hip_headers", [":amdhip64"], error = 11)
-    cc_library(name = "omp", srcs = _files([llvm + "/lib/libomp.so"]))
     cc_library(name = "sqlite", srcs = _files(["sdk/lib/rocm_sysdeps/lib/librocm_sysdeps_sqlite3.so"]))
-    hip_toolchain(name = "sdk_toolchain", clang = ":clang", compiler_files = ":compiler_files", runtime = ":hip_runtime")
+    hip_toolchain(
+        name = "sdk_toolchain",
+        clang = compiler + "clang",
+        compiler_files = compiler + "compiler_files",
+        offload_files = select({
+            "@rules_rocm//rocm:system": None,
+            "//conditions:default": compiler + "offload_files",
+        }),
+        runtime = ":hip_runtime",
+    )
 
-def _blas(core):
+def _blas(core, compiler):
     _headers("roctx_headers", ["roctracer", "rocprofiler-sdk-roctx"])
     library("roctx64", ":roctx_headers", error = 0)
     _headers("hipblas_common", ["hipblas-common"], [core + "hip_headers"])
@@ -76,7 +91,7 @@ def _blas(core):
     library(
         "hipblaslt",
         ":blas_headers",
-        [core + "amdhip64", core + "omp", ":roctx64"],
+        [core + "amdhip64", compiler + "omp", ":roctx64"],
         extra = _versioned(["sdk/lib/lib" + n + ".so.*" for n in ["tensilelite-host", "origami", "rocroller"]]),
         error = 7,
     )
@@ -97,10 +112,13 @@ def declare_components(group):
     # Use the public proxy for dependencies in other groups so system and hermetic
     # can never select one another's runtime.
     core = ":" if group == "all" else "@rocm_hermetic//:"
+    compiler = ":" if group == "all" else "@rocm_hermetic_llvm//:"
     if group in ["all", "core"]:
-        _core()
+        _core(compiler)
+    if group in ["all", "llvm"]:
+        _llvm(core)
     if group in ["all", "blas"]:
-        _blas(core)
+        _blas(core, compiler)
     if group in ["all", "sparse"]:
         _headers("sparse_headers", ["hipsparse", "rocsparse"], [core + "hip_headers"])
         cc_library(name = "host_math", srcs = _versioned(["sdk/lib/host-math/lib/lib" + n + ".so.*" for n in [

@@ -1,2 +1,4 @@
-build --@rules_rocm//rocm:compiler=sdk
+build --@rules_rocm//rocm:compiler=cc
 build --@rules_rocm//rocm:archs=gfx942
+build:hermetic --@rules_rocm//rocm:mode=hermetic --platform_suffix=-rocm_hermetic
+build:system --@rules_rocm//rocm:mode=system --@rules_rocm//rocm:compiler=sdk --platform_suffix=-rocm_system

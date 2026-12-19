@@ -1,6 +1,7 @@
 """Disjoint extraction groups. Public targets always pass through @rocm."""
 GROUPS = {
-    "core": ["base", "llvm", "runtime-dev", "runtime", "sysdeps"],
+    "core": ["base", "runtime-dev", "runtime", "sysdeps"],
+    "llvm": ["llvm"],
     "blas": ["blas-dev", "blas-host", "hipblas-common-dev", "solver-dev", "solver-host", "profiler-base"],
     "sparse": ["math-common", "sparse-dev", "sparse-host"],
     "fft": ["fft-dev", "fft-host"],
@@ -10,7 +11,8 @@ GROUPS = {
     "smi": ["amdsmi"],
 }
 TARGETS = {
-    "core": ["hip_runtime", "amdhip64", "hip", "hip_headers", "rocm_core_headers", "hiprtc", "device_libs", "bitcode", "clang", "compiler_files", "hip_sdk", "sdk_toolchain"],
+    "core": ["hip_runtime", "amdhip64", "hip", "hip_headers", "rocm_core_headers", "hiprtc", "sdk_toolchain"],
+    "llvm": ["device_libs", "bitcode", "clang", "compiler_files", "hip_sdk"],
     "blas": ["hipblas", "hipblaslt", "rocblas", "rocsolver", "hipsolver", "hipblas_common", "roctx64", "roctx_headers"],
     "sparse": ["hipsparse", "rocsparse", "host_math"],
     "fft": ["hipfft", "rocfft"],

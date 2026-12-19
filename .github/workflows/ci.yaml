@@ -77,12 +77,22 @@ jobs:
     steps:
       - *checkout
       - *setup-bazel
+      - name: Check that HIPRTC alone does not fetch AMD LLVM
+        run: |
+          bazel test --config=hermetic --lockfile_mode=error //examples/hiprtc:compile_test
+          external="$(bazel info output_base)/external"
+          test -f "$external/+rocm+rocm_hermetic/sdk/lib/libamdhip64.so"
+          test ! -e "$external/+rocm+rocm_hermetic/sdk/llvm"
+          test ! -e "$external/+rocm+rocm_hermetic_llvm"
       - name: Assemble a temporary system SDK from the pinned package groups
         run: |
-          bazel build --config=hermetic --lockfile_mode=error //examples/libraries:all_libraries
+          bazel build --config=hermetic --lockfile_mode=error //examples/libraries:all_libraries @rocm//:hip_sdk
           prefix=$(mktemp -d)
-          for sdk in "$(bazel info output_base)"/external/*rocm_hermetic*/sdk; do
-            cp -a "$sdk/." "$prefix/"
+          external="$(bazel info output_base)/external"
+          # Keep the core's relative library symlinks when merging LLVM.
+          cp -a "$external/+rocm+rocm_hermetic/sdk/." "$prefix/"
+          for sdk in "$external"/+rocm+rocm_hermetic_*/sdk; do
+            cp -a --update=none "$sdk/." "$prefix/"
           done
           test -x "$prefix/llvm/bin/clang++"
           echo "ROCM_PATH=$prefix" >> "$GITHUB_ENV"
@@ -99,9 +109,11 @@ jobs:
         run: bash tests/e2e.sh system
       - name: Build the GPU tests without running them
         run: bash tests/gpu.sh both --build-only
-      - name: Run the LLVM toolchain example
+      - name: Compile and link GPU code with hermetic LLVM
+        run: bash integration/llvm/verify.sh
+      - name: Run the system SDK with the LLVM host toolchain
         working-directory: integration/llvm
-        run: bazel run --lockfile_mode=error --repo_env=ROCM_PATH="$ROCM_PATH" --@rules_rocm//rocm:mode=system //:probe
+        run: bazel run --lockfile_mode=error --repo_env=ROCM_PATH="$ROCM_PATH" --config=system //:probe
       - name: Check for lockfile changes
         run: git diff --exit-code -- MODULE.bazel.lock integration/llvm/MODULE.bazel.lock
 

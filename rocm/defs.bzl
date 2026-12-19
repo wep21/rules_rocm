@@ -69,8 +69,16 @@ def _host_headers(ctx):
         fail("No target headers found in the zero-sysroot C++ toolchain")
     return ["--sysroot=/dev/null", "-nostdlibinc", "-nostdinc++"] + include_flags, [cc.all_files]
 
+def _sdk_flags(tc):
+    compiler_root = tc.clang.owner.workspace_root + "/sdk"
+    hip_root = getattr(tc, "hip_root", None) or compiler_root
+    return [
+        "--rocm-path=" + hip_root,
+        "--hip-path=" + hip_root,
+        "--hip-device-lib-path=" + compiler_root + "/amdgcn/bitcode",
+    ]
+
 def _compile_with_sdk_clang(ctx, tc, deps, flags):
-    root = tc.clang.owner.workspace_root + "/sdk"
     compiler_dir = tc.clang.dirname
     host_flags, host_inputs = _host_headers(ctx)
     common = ctx.actions.args()
@@ -78,12 +86,9 @@ def _compile_with_sdk_clang(ctx, tc, deps, flags):
         "--no-default-config",
         "-no-canonical-prefixes",
         "-B" + compiler_dir,
-        "--rocm-path=" + root,
-        "--hip-path=" + root,
-        "--hip-device-lib-path=" + root + "/amdgcn/bitcode",
         "-std=c++17",
         "-fPIC",
-    ] + flags + host_flags)
+    ] + _sdk_flags(tc) + flags + host_flags)
     if ctx.var["COMPILATION_MODE"] == "opt":
         common.add_all(["-O3", "-DNDEBUG"])
     elif ctx.var["COMPILATION_MODE"] == "dbg":
@@ -138,14 +143,24 @@ def _compile_with_cc(ctx, tc, deps, flags):
         alias = ctx.actions.declare_file("_hip/{}/{}_{}.cc".format(ctx.label.name, i, src.basename))
         ctx.actions.symlink(output = alias, target_file = src)
         srcs.append(alias)
+    inputs = tc.files
     if tc.sdk:
-        root = tc.sdk.path
-        bindir = root + "/bin"
-        sdk_flags = []
+        sdk_flags = ["--rocm-path=" + tc.sdk.path, "-B" + tc.sdk.path + "/bin"]
     else:
-        root = tc.clang.owner.workspace_root + "/sdk"
-        bindir = tc.clang.dirname
-        sdk_flags = ["--hip-path=" + root, "--hip-device-lib-path=" + root + "/amdgcn/bitcode"]
+        sdk_flags = _sdk_flags(tc)
+        if getattr(tc, "offload_files", None):
+            # The newer HIP linker wrapper launches the clang next to it.
+            # Use the non-RDC driver's direct lld path instead.
+            compiler = cc_common.get_tool_for_action(
+                feature_configuration = config,
+                action_name = CPP_COMPILE_ACTION_NAME,
+            )
+            linker_path = compiler.rpartition("/")[0] + "/lld"
+            linkers = [f for f in cc.all_files.to_list() if f.path == linker_path]
+            if len(linkers) == 1:
+                inputs = depset(linkers, transitive = [tc.offload_files])
+                sdk_flags.extend(["--no-offload-new-driver", "-B" + linkers[0].dirname])
+        sdk_flags.append("-B" + tc.clang.dirname)
     _, outputs = cc_common.compile(
         actions = ctx.actions,
         cc_toolchain = cc,
@@ -154,15 +169,12 @@ def _compile_with_cc(ctx, tc, deps, flags):
         srcs = srcs,
         public_hdrs = ctx.files.hdrs,
         compilation_contexts = deps,
-        additional_inputs = tc.files.to_list(),
+        additional_inputs = inputs.to_list(),
         defines = ctx.attr.defines,
         local_defines = ctx.attr.local_defines,
         includes = ["/".join([p for p in [ctx.label.workspace_root, ctx.label.package, inc] if p]) for inc in ctx.attr.includes],
         quote_includes = [src.dirname or "." for src in ctx.files.srcs],
-        user_compile_flags = flags + sdk_flags + [
-            "--rocm-path=" + root,
-            "-B" + bindir,
-        ] + ctx.attr.copts,
+        user_compile_flags = flags + sdk_flags + ctx.attr.copts,
         disallow_nopic_outputs = True,
     )
 

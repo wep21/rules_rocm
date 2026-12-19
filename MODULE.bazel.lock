@@ -190,7 +190,7 @@
   "moduleExtensions": {
     "//rocm:extensions.bzl%rocm": {
       "general": {
-        "bzlTransitiveDigest": "oUrOhjmWLVS8wqFmXBAlwd9DCHTrkZONQJq+/fBZwhU=",
+        "bzlTransitiveDigest": "5+BsgEDjlPAPais25oW8RifZh8Gc/E9FXnJ1xcALGmE=",
         "usagesDigest": "FaDDPzSlz7yVt/1FPpiOObuXm4qZV2IzyJd1LpCCNs8=",
         "recordedInputs": [],
         "generatedRepoSpecs": {
@@ -207,7 +207,22 @@
               "version": "10.2.0",
               "urls": [],
               "sha256": "",
-              "strip_prefix": ""
+              "strip_prefix": "",
+              "sysdeps": []
+            }
+          },
+          "rocm_hermetic_llvm": {
+            "repoRuleId": "@@//rocm:extensions.bzl%_hermetic",
+            "attributes": {
+              "group": "llvm",
+              "version": "10.2.0",
+              "urls": [],
+              "sha256": "",
+              "strip_prefix": "",
+              "sysdeps": [
+                "@@+rocm+rocm_hermetic//:sdk/lib/rocm_sysdeps/lib/librocm_sysdeps_z.so.1",
+                "@@+rocm+rocm_hermetic//:sdk/lib/rocm_sysdeps/lib/librocm_sysdeps_zstd.so.1"
+              ]
             }
           },
           "rocm_hermetic_blas": {
@@ -217,7 +232,8 @@
               "version": "10.2.0",
               "urls": [],
               "sha256": "",
-              "strip_prefix": ""
+              "strip_prefix": "",
+              "sysdeps": []
             }
           },
           "rocm_hermetic_sparse": {
@@ -227,7 +243,8 @@
               "version": "10.2.0",
               "urls": [],
               "sha256": "",
-              "strip_prefix": ""
+              "strip_prefix": "",
+              "sysdeps": []
             }
           },
           "rocm_hermetic_fft": {
@@ -237,7 +254,8 @@
               "version": "10.2.0",
               "urls": [],
               "sha256": "",
-              "strip_prefix": ""
+              "strip_prefix": "",
+              "sysdeps": []
             }
           },
           "rocm_hermetic_dnn": {
@@ -247,7 +265,8 @@
               "version": "10.2.0",
               "urls": [],
               "sha256": "",
-              "strip_prefix": ""
+              "strip_prefix": "",
+              "sysdeps": []
             }
           },
           "rocm_hermetic_ccl": {
@@ -257,7 +276,8 @@
               "version": "10.2.0",
               "urls": [],
               "sha256": "",
-              "strip_prefix": ""
+              "strip_prefix": "",
+              "sysdeps": []
             }
           },
           "rocm_hermetic_rand": {
@@ -267,7 +287,8 @@
               "version": "10.2.0",
               "urls": [],
               "sha256": "",
-              "strip_prefix": ""
+              "strip_prefix": "",
+              "sysdeps": []
             }
           },
           "rocm_hermetic_smi": {
@@ -277,7 +298,8 @@
               "version": "10.2.0",
               "urls": [],
               "sha256": "",
-              "strip_prefix": ""
+              "strip_prefix": "",
+              "sysdeps": []
             }
           },
           "rocm": {

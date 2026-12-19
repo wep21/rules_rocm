@@ -14,6 +14,8 @@ def _toolchain_impl(ctx):
     return [platform_common.ToolchainInfo(
         clang = ctx.file.clang,
         files = ctx.attr.compiler_files[DefaultInfo].files if ctx.attr.compiler_files else depset([ctx.file.sdk]),
+        offload_files = ctx.attr.offload_files[DefaultInfo].files if ctx.attr.offload_files else None,
+        hip_root = ctx.label.workspace_root + "/sdk" if ctx.attr.offload_files else None,
         sdk = ctx.file.sdk,
         runtime = ctx.attr.runtime,
     )]
@@ -23,6 +25,7 @@ hip_toolchain = rule(
     attrs = {
         "clang": attr.label(allow_single_file = True, cfg = "exec"),
         "compiler_files": attr.label(cfg = "exec"),
+        "offload_files": attr.label(cfg = "exec"),
         "sdk": attr.label(allow_single_file = True),
         "runtime": attr.label(providers = [CcInfo], mandatory = True),
     },

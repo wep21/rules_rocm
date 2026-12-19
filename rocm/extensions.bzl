@@ -3,10 +3,14 @@
 load("//rocm:private/catalog.bzl", "GROUPS", "TARGETS")
 
 def _configure(ctx, group):
+    required = []
     if group in ["core", "all"]:
-        for path in ["include/hip/hip_runtime.h", "llvm/bin/clang++", "llvm/bin/clang-offload-bundler", "llvm/bin/ld.lld", "amdgcn/bitcode/ocml.bc", "lib/libamdhip64.so"]:
-            if not ctx.path("sdk/" + path).exists:
-                fail("Incomplete ROCm SDK at {}: missing {}".format(ctx.path("sdk").realpath, path))
+        required.extend(["include/hip/hip_runtime.h", "lib/libamdhip64.so"])
+    if group in ["llvm", "all"]:
+        required.extend(["llvm/bin/clang++", "llvm/bin/clang-offload-bundler", "llvm/bin/ld.lld", "amdgcn/bitcode/ocml.bc"])
+    for path in required:
+        if not ctx.path("sdk/" + path).exists:
+            fail("Incomplete ROCm SDK at {}: missing {}".format(ctx.path("sdk").realpath, path))
     if group in ["ccl", "all"]:
         rel = "thrust/type_traits/is_contiguous_iterator.h"
         hdr = ctx.path("sdk/include/" + rel)
@@ -39,6 +43,10 @@ def _hermetic_impl(ctx):
         ctx.download_and_extract(url = release["base_url"] + pkg["filename"], sha256 = pkg["sha256"], type = "ar", output = "_deb")
         ctx.extract("_deb/data.tar.xz", output = "sdk", stripPrefix = release["prefix"])
         ctx.delete("_deb")
+
+    # The LLVM binaries load these two libraries relative to their own prefix.
+    for dep in ctx.attr.sysdeps:
+        ctx.symlink(ctx.path(dep), dep.name)
     _configure(ctx, ctx.attr.group)
 
 def _repo(group):
@@ -55,7 +63,15 @@ def _proxy_impl(ctx):
     ctx.file("BUILD.bazel", build)
 
 _system = repository_rule(implementation = _system_impl, attrs = {"path": attr.string()}, local = True, configure = True)
-_hermetic = repository_rule(implementation = _hermetic_impl, attrs = {"group": attr.string(), "version": attr.string(), "urls": attr.string_list(), "sha256": attr.string(), "strip_prefix": attr.string(), "_lock": attr.label(default = "//rocm:private/therock.json")})
+_hermetic = repository_rule(implementation = _hermetic_impl, attrs = {
+    "group": attr.string(),
+    "version": attr.string(),
+    "urls": attr.string_list(),
+    "sha256": attr.string(),
+    "strip_prefix": attr.string(),
+    "sysdeps": attr.label_list(allow_files = True),
+    "_lock": attr.label(default = "//rocm:private/therock.json"),
+})
 _proxy = repository_rule(implementation = _proxy_impl, attrs = {"custom": attr.bool(), "_template": attr.label(default = "//rocm:private/proxy.BUILD.bazel")})
 
 def _impl(ctx):
@@ -72,7 +88,18 @@ def _impl(ctx):
     _system(name = "rocm_system", path = cfg.toolkit_path if cfg else "")
     custom = bool(cfg and cfg.urls)
     for group in (["core"] if custom else GROUPS.keys()):
-        _hermetic(name = _repo(group), group = group, version = cfg.version if cfg else "10.2.0", urls = cfg.urls if cfg else [], sha256 = cfg.sha256 if cfg else "", strip_prefix = cfg.strip_prefix if cfg else "")
+        _hermetic(
+            name = _repo(group),
+            group = group,
+            version = cfg.version if cfg else "10.2.0",
+            urls = cfg.urls if cfg else [],
+            sha256 = cfg.sha256 if cfg else "",
+            strip_prefix = cfg.strip_prefix if cfg else "",
+            sysdeps = [
+                "@rocm_hermetic//:sdk/lib/rocm_sysdeps/lib/librocm_sysdeps_%s.so.1" % lib
+                for lib in ["z", "zstd"]
+            ] if group == "llvm" else [],
+        )
     _proxy(name = "rocm", custom = custom)
 
 rocm = module_extension(implementation = _impl, tag_classes = {"toolkit": tag_class(attrs = {

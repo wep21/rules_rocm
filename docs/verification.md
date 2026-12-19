@@ -18,6 +18,7 @@ The `conclusion` job combines the required checks into one status.
 | `bazel test --config=hermetic //...` | Rule analysis, runtime and library queries, HIPRTC code generation and invalid kernel diagnostics |
 | `bazel test //tests/analysis:all` | HIP compile actions, target architectures, header and define propagation, and rejected compiler options |
 | `bash tests/e2e.sh hermetic` | Build the [consumer](../integration/consumer) in a fresh workspace, run its C++ and HIP tests, inspect shared and stub linkage, and reject duplicate SDK configuration |
+| `bash integration/llvm/verify.sh` | Check that hermetic-llvm compiles and links HIP without the SDK compiler, then inspect single-architecture and fat binaries |
 | `bash tools/validate.sh hermetic` | SDK selection, HIP runtime loading, and GPU code objects in single-architecture and fat binaries |
 | `bash tests/negative.sh` | Diagnostics for missing or incomplete SDKs and invalid GPU targets |
 | `bash tests/stub.sh` | Lazy loading, argument forwarding and missing-library behavior with a local test library |
